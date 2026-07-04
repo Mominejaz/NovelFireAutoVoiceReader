@@ -538,7 +538,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 "Start reading" to "Paste a chapter URL, then tap Read. The app extracts the chapter text, switches to reader mode, and starts playback.",
                 "Control playback" to "Use Play/Pause, the progress slider, and the -15, +15, +60 controls to move through the chapter. Hide the player when you want more reading space.",
                 "Chapters" to "Use Previous and Next from the bottom player. The app looks for real chapter links first, then falls back to changing the chapter number in the URL.",
-                "Queue offline chapters" to "Open More, choose Queue chapters, then save the current chapter or preload the next 5 to 25 chapters for later.",
+                "Queue offline chapters" to "Open More, choose Queue chapters, then save the current chapter or preload as many future chapters as you need for later.",
                 "Reader comfort" to "Open More, choose Reader text size, and pick the size that feels best for long sessions.",
                 "Share a chapter" to "Open More, choose Share chapter, and send the current link to another app.",
                 "Voice and speed" to "Open More for speed, or tap Voice to choose a text-to-speech voice installed on your phone.",
@@ -556,7 +556,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 "What makes it useful" to "Clean chapter extraction, reader mode, saved library chapters, queue preloading, sleep timers, speed control, sharing, adjustable text, and background playback for the current chapter.",
                 "Current limits" to "Some sites hide chapter text or navigation behind scripts. Those may still need browser mode or site-specific extraction improvements.",
                 "Next level ideas" to "A real background queue, website compatibility presets, export/share options, richer library organization, and a signed release build for testers.",
-                "Version" to "1.0"
+                "Version" to "1.1"
             )
         )
     }
@@ -1397,8 +1397,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun showCustomDownloadCountDialog() {
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
-            hint = "1-25"
-            setText("5")
+            hint = "500"
+            setText("25")
             selectAll()
         }
 
@@ -1406,7 +1406,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .setTitle("How many future chapters?")
             .setView(input)
             .setPositiveButton("Download") { _, _ ->
-                val count = input.text.toString().toIntOrNull()?.coerceIn(1, 25) ?: 5
+                val count = input.text.toString().toIntOrNull()?.takeIf { it > 0 } ?: 25
                 preloadFutureChapters(count)
             }
             .setNegativeButton("Cancel", null)
@@ -1427,7 +1427,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             var saved = 0
             var failed = 0
 
-            repeat(count.coerceIn(1, 25)) {
+            repeat(count.coerceAtLeast(1)) { index ->
                 if (nextUrl.isBlank()) {
                     failed += 1
                     return@repeat
@@ -1460,6 +1460,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         failed += 1
                         nextUrl = getChapterUrl(nextUrl, 1)
                     }
+
+                val completed = index + 1
+                runOnUiThread {
+                    statusText.text =
+                        "Status: preloading $completed/$count chapter(s)... $saved saved, $failed failed"
+                }
             }
 
             runOnUiThread {
